@@ -1,7 +1,41 @@
 pipeline {
   agent any
+  options { timestamps() }
+
   stages {
-    stage('Build') { steps { echo 'Building…' } }
-    stage('Deploy') { steps { echo 'Deploying…' } }
+    stage('Checkout') {
+      steps {
+        // Pull code from your Git repo (handled by "Pipeline from SCM")
+        checkout scm
+      }
+    }
+    stage('Build') {
+      steps {
+        bat 'echo Building... & timeout /t 1 >NUL'
+      }
+    }
+    stage('Test') {
+      steps {
+        bat 'echo Running tests... & timeout /t 1 >NUL & echo All tests passed'
+      }
+    }
+    stage('Package') {
+      steps {
+        // Make a build folder and zip the repo (PowerShell)
+        bat 'if not exist build mkdir build'
+        powershell 'Compress-Archive -Path * -DestinationPath build\\app.zip -Force'
+        archiveArtifacts artifacts: 'build/app.zip', fingerprint: true
+      }
+    }
+    stage('Deploy (Staging)') {
+      steps {
+        bat 'echo Deploying to staging... & timeout /t 1 >NUL & echo Deployed'
+      }
+    }
+  }
+
+  post {
+    success { echo 'Pipeline finished successfully.' }
+    failure { echo 'Pipeline failed.' }
   }
 }
